@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,50 +7,334 @@
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+<div id="toast" class="toast" aria-live="polite"></div>
+
 <div class="container">
-    <div class="articleItem">
-        <button id="noticeTitle">请刷新当前浏览器页面之后，再打开此插件！</button>
+    <header class="header">
+        <div class="brand">
+            <img src="./icon128.png" alt="Logo" class="brandLogo">
+            <div class="brandText">
+                <span class="brandTitle">公号小助手</span>
+                <span class="brandSub">MP-VX-Insight</span>
+            </div>
+        </div>
+        <button id="noticeTitle" class="refreshBtn" title="重新提取当前微信公众号文章数据（若刚切换标签页或页面有更新可点击刷新）">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                <path d="M16 16h5v5"/>
+            </svg>
+            <span>刷新数据</span>
+        </button>
+    </header>
 
-        <div class="title">
-            <span class="label">标题：</span>
-            <span class="content" id="titleContent"></span>
-        </div>
-        <div class="author">
-            <span class="label">作者：</span>
-            <span class="content" id="authorContent"></span>
-        </div>
-        <div class="description">
-            <span class="label">简介：</span>
-            <span class="content" id="descriptionContent"></span>
+    <!-- 非公众号文章页面的新手引导视图 -->
+    <div id="guideView" class="guideView" style="display: none;">
+        <div class="guideHero">
+            <div class="guideBadge">
+                <span class="guideDot"></span>
+                <span id="guideBadgeText">当前页面非微信公众号文章页</span>
+            </div>
+            <h3 class="guideTitle" id="guideTitleText">专为微信公众号打造的效率助手</h3>
+            <p class="guideDesc" id="guideDescText">请在任意微信公众号文章页（<code>mp.weixin.qq.com/s/...</code>）点开本扩展，即可一键解锁以下能力：</p>
         </div>
 
-        <div class="coverImgContainer">
-            <img src="./icon128.png" alt="文章封面图" id="articleCoverImage">
-            <div class="buttonContainer">
-                <button id="copyImageUrl">复制封面地址</button>
-                <button id="openImageUrl">打开封面</button>
-                <button id="downloadCoverImage">下载封面</button>
+        <!-- 当在公众号后台（如发表记录）检测到文章列表时，提供快捷跳转 -->
+        <div id="backendArticleBox" class="backendArticleBox" style="display: none;">
+            <div class="sectionHeader">
+                <span class="sectionTitle">当前页检测到的文章</span>
+                <span class="sectionHint">点击直接打开文章详情页</span>
+            </div>
+            <div id="backendArticleList" class="backendArticleList"></div>
+        </div>
+
+        <div class="guideFeatures" id="guideFeatures">
+            <div class="featureItem">
+                <div class="featureIcon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                </div>
+                <div class="featureText">
+                    <span class="featureName">高清封面与贴图提取</span>
+                    <span class="featureSub">支持封面原图与“贴图”多图一键复制、批量下载</span>
+                </div>
+            </div>
+
+            <div class="featureItem">
+                <div class="featureIcon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                </div>
+                <div class="featureText">
+                    <span class="featureName">文章全文一键复制 / 保存</span>
+                    <span class="featureSub">文字与图片一起复制，可保留原文排版或转为 Markdown</span>
+                </div>
+            </div>
+
+            <div class="featureItem">
+                <div class="featureIcon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 8v4l3 3"></path>
+                        <circle cx="12" cy="12" r="9"></circle>
+                    </svg>
+                </div>
+                <div class="featureText">
+                    <span class="featureName">历史文章主页地址提取</span>
+                    <span class="featureSub">一键复制公众号历史消息链接，在微信内查看全部文章</span>
+                </div>
             </div>
         </div>
 
-        <div class="otherBtn">
-            <span id="articleUrlContent" hidden="hidden"></span>
-            <button id="copyArticleHistoryUrl">复制历史文章地址</button>
-            <button id="pickArticleContent">一键提取文章内容</button>
-        </div>
-
-        <div class="footer">
-            <a href="https://github.com/pudongping/mp-vx-insight" target="_blank" id="sponsorLink">
-                <svg aria-hidden="true" height="16" viewBox="0 0 16 16" version="1.1" width="16"
-                     data-view-component="true" style="fill: #BC6796; vertical-align: middle;">
-                    <path d="m8 14.25.345.666a.75.75 0 0 1-.69 0l-.008-.004-.018-.01a7.152 7.152 0 0 1-.31-.17 22.055 22.055 0 0 1-3.434-2.414C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.045 5.231-3.885 6.818a22.066 22.066 0 0 1-3.744 2.584l-.018.01-.006.003h-.002ZM4.25 2.5c-1.336 0-2.75 1.164-2.75 3 0 2.15 1.58 4.144 3.365 5.682A20.58 20.58 0 0 0 8 13.393a20.58 20.58 0 0 0 3.135-2.211C12.92 9.644 14.5 7.65 14.5 5.5c0-1.836-1.414-3-2.75-3-1.373 0-2.609.986-3.029 2.456a.749.749 0 0 1-1.442 0C6.859 3.486 5.623 2.5 4.25 2.5Z"></path>
+        <div class="guideActions">
+            <button id="openDemoArticleBtn" class="btn btnPrimary guideCtaBtn" title="打开示例公众号文章页面，快速体验封面提取、排版复制等功能">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
                 </svg>
-                &nbsp;Sponsor
-            </a>
-            <p id="copyright"></p>
+                <span>打开示例公众号文章立即体验</span>
+            </button>
+            <button id="switchWxTabBtn" class="btn btnPrimarySoft guideSwitchBtn" style="display: none;" title="直接切换至当前浏览器中已打开的公众号文章标签页">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+                <span id="switchWxTabText">切换到已打开的公众号标签页</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="articleItem" id="articleView">
+        <!-- 文章信息区：突出标题、作者与核心元数据徽章看板 -->
+        <div class="metaCard">
+            <div class="title" id="titleContent">-</div>
+            <div class="metaMetrics">
+                <span class="metricChip authorChip" id="authorChip" title="文章作者 / 来源公众号">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span id="authorContent">-</span>
+                </span>
+                <span class="metricChip" id="metricDateChip" style="display: none;" title="文章公开发布时间">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span id="metricDateContent">--</span>
+                </span>
+                <span class="metricChip" id="metricIpChip" style="display: none;" title="微信官方公示的发文 IP 属地">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                    <span id="metricIpContent">--</span>
+                </span>
+                <span class="metricChip" id="metricWordsChip" style="display: none;" title="文章正文字数统计（含中文字符与英文单词）">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span id="metricWordsContent">--</span>
+                </span>
+                <span class="metricChip" id="metricTimeChip" style="display: none;" title="按普通阅读速度预估的阅读时长">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 22h14"></path>
+                        <path d="M5 2h14"></path>
+                        <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path>
+                        <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path>
+                    </svg>
+                    <span id="metricTimeContent">--</span>
+                </span>
+            </div>
+            <div class="description" id="descriptionContent">-</div>
         </div>
 
+        <!-- 视觉媒体卡片：封面 + 贴图图集一体化 -->
+        <div class="sectionCard coverImgContainer" id="coverImgContainer">
+            <div class="sectionHeader">
+                <span class="sectionTitle">封面预览</span>
+                <span class="sectionHint">支持封面原图查看与下载</span>
+            </div>
+            <div class="coverPreviewBox" id="coverPreviewBox" title="点击直接在新标签页打开封面高清原图">
+                <img src="./icon128.png" alt="文章封面图" id="articleCoverImage">
+            </div>
+            <div class="buttonContainer grid3">
+                <button id="copyImageUrl" class="btn btnGhost" title="复制当前文章封面高清原图的图片链接到剪贴板">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span>复制封面</span>
+                </button>
+                <button id="openImageUrl" class="btn btnGhost" title="在新的浏览器标签页中直接打开封面原图，方便预览或另存">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                    <span>打开封面</span>
+                </button>
+                <button id="downloadCoverImage" class="btn btnGhost" title="直接将当前文章封面原图下载保存到电脑本地">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>下载封面</span>
+                </button>
+            </div>
+
+            <!-- 贴图模式下才会展开的多图图集区 -->
+            <div class="imageListContainer" id="imageListContainer" style="display: none;">
+                <div class="sectionHeader galleryHeader">
+                    <span class="sectionTitle">贴图图集</span>
+                    <span class="countBadge">共 <span id="imageListCount">0</span> 张</span>
+                </div>
+                <div class="imageThumbList" id="imageThumbList"></div>
+                <div class="buttonContainer grid2">
+                    <button id="copyAllImagesUrl" class="btn btnGhost" title="一键复制全部贴图高清原图链接（换行分隔，方便批量使用）">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>复制全部链接</span>
+                    </button>
+                    <button id="downloadAllImages" class="btn btnPrimarySoft" title="一键将图集中所有高清原图打包压缩为 .zip 文件并下载到本地，避免多次弹窗与文件夹杂乱">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                        </svg>
+                        <span>打包下载全部 (.zip)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 文章正文操作区：按格式（富文本排版 vs Markdown 笔记）逻辑分组，层次清晰 -->
+        <div class="sectionCard contentCard">
+            <span id="articleUrlContent" hidden="hidden"></span>
+
+            <!-- 分组 1：富文本排版 (用于微信后台/飞书/Word等) -->
+            <div class="formatGroup">
+                <div class="formatHeader">
+                    <span class="formatTitle">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        <span>富文本排版</span>
+                    </span>
+                    <span class="formatHint">保留原文样式与高清配图</span>
+                </div>
+                <div class="buttonContainer grid2">
+                    <button id="copyRichArticleContent" class="btn btnPrimarySoft" title="一键复制文章全部正文（含完整文字、排版样式与高清图片），可直接粘贴到微信公众号后台、飞书、Word、Notion 等富文本编辑器">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>复制全文（含排版）</span>
+                    </button>
+                    <button id="downloadArticleHtml" class="btn btnGhost" title="将整篇文章连同排版格式与高清图片完整打包下载为单文件网页 (.html)，无需网络即可离线双击用浏览器打开阅读">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>导出网页 (.html)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 分隔线 -->
+            <div class="formatDivider"></div>
+
+            <!-- 分组 2：Markdown 笔记 (用于 Obsidian / Notion / Logseq / Typora) -->
+            <div class="formatGroup markdownGroup">
+                <div class="formatHeader">
+                    <span class="formatTitle">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                            <polyline points="2 17 12 22 22 17"></polyline>
+                            <polyline points="2 12 12 17 22 12"></polyline>
+                        </svg>
+                        <span>Markdown 笔记</span>
+                    </span>
+                    <!-- Frontmatter 开关与 Markdown 严格绑定放置在一起 -->
+                    <label class="frontmatterInlineSwitch" for="frontmatterSwitch" title="开启后在复制或导出 Markdown 时，在正文顶部自动注入 YAML 属性头（包含标题、作者、日期、IP、字数等），方便导入 Obsidian / Notion">
+                        <span class="switchLabelText">YAML 属性</span>
+                        <span class="switchBadge">Obsidian</span>
+                        <span class="switchWrapper">
+                            <input type="checkbox" id="frontmatterSwitch">
+                            <span class="switchKnob"></span>
+                        </span>
+                    </label>
+                </div>
+                <div class="buttonContainer grid2">
+                    <button id="pickArticleContent" class="btn btnPrimary" title="提取文章正文并转换为 Markdown 纯文本格式复制到剪贴板，适合粘贴至各种 Markdown 笔记编辑器">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        <span>复制为 Markdown</span>
+                    </button>
+                    <button id="downloadArticleMd" class="btn btnGhost" title="将文章正文内容导出并下载为 Markdown (.md) 文件，包含标题、正文及所有图片链接">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>导出文档 (.md)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史文章列表：紧凑精致条形样式，单行不折行，协调不抢戏 -->
+        <button id="copyArticleHistoryUrl" class="historyBar" title="复制当前公众号的「全部历史文章列表」专属链接&#10;复制后粘贴发送至微信聊天窗口（如文件传输助手）并点开，即可在微信中直接查看该公众号过往发布的全部历史文章推文&#10;（注：微信官方限制该历史列表地址需在微信内置浏览器中打开）">
+            <div class="historyBarLeft">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                </svg>
+                <span class="historyBarTitle">公众号历史文章列表</span>
+                <span class="historyBarTag">微信内打开</span>
+            </div>
+            <span class="historyBarAction">
+                <span>复制链接</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </span>
+        </button>
     </div>
+
+    <footer class="footer">
+        <p id="copyright" class="footerItem"></p>
+        <span class="footerDivider"></span>
+        <a href="https://github.com/pudongping" target="_blank" id="sponsorLink" class="footerSponsor" title="前往作者 GitHub 个人主页支持与赞助，帮助项目持续维护与体验优化">
+            <svg aria-hidden="true" height="12" viewBox="0 0 16 16" version="1.1" width="12" class="heartIcon">
+                <path d="m8 14.25.345.666a.75.75 0 0 1-.69 0l-.008-.004-.018-.01a7.152 7.152 0 0 1-.31-.17 22.055 22.055 0 0 1-3.434-2.414C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.045 5.231-3.885 6.818a22.066 22.066 0 0 1-3.744 2.584l-.018.01-.006.003h-.002ZM4.25 2.5c-1.336 0-2.75 1.164-2.75 3 0 2.15 1.58 4.144 3.365 5.682A20.58 20.58 0 0 0 8 13.393a20.58 20.58 0 0 0 3.135-2.211C12.92 9.644 14.5 7.65 14.5 5.5c0-1.836-1.414-3-2.75-3-1.373 0-2.609.986-3.029 2.456a.749.749 0 0 1-1.442 0C6.859 3.486 5.623 2.5 4.25 2.5Z"></path>
+            </svg>
+            <span>Sponsor</span>
+        </a>
+    </footer>
 </div>
 </body>
 </html>
